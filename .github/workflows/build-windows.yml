@@ -71,6 +71,16 @@ jobs:
           echo "VSCOMNTOOLS=$vs\VC\Auxiliary\Build" >> $env:GITHUB_ENV
           echo "WINDOWS_CRT_VER=$($crt -replace '\D', '')" >> $env:GITHUB_ENV
 
+      # WebKit is compiled with the clang-cl on the PATH against the STL of the latest MSVC toolset. Since MSVC 14.52,
+      # the STL rejects Clang versions older than 22 (STL1000), but the runner image still ships LLVM 20
+      - name: Install LLVM
+        if: inputs.compile_webkit
+        run: |
+          choco upgrade llvm --version 22.1.8 -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "Installing LLVM failed" }
+          echo "$env:ProgramFiles\LLVM\bin" >> $env:GITHUB_PATH
+          & "$env:ProgramFiles\LLVM\bin\clang-cl.exe" --version
+
       - name: Set up code signing
         run: scripts\windows\setup_sign.ps1
 
