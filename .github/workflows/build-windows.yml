@@ -26,6 +26,10 @@ jobs:
       TEST_ARGS: ${{ inputs.test_args }}
       # WebKit would use the ccache of Strawberry Perl, which rejects the Cygwin style CCACHE_BASEDIR set by build-webkit
       WK_USE_CCACHE: "NO"
+      # WebKit is compiled with the clang-cl of the runner (LLVM 20) against the STL of the latest MSVC toolset.
+      # Since MSVC 14.52, the STL rejects Clang versions older than 22 (STL1000), but Clang 22 fails on WebKit
+      # with "cannot mangle this decltype() yet". The _CL_ flags are appended by both cl.exe and clang-cl.
+      _CL_: /D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH
       AZURE_KEY_VAULT_URI: ${{ secrets.AZURE_KEY_VAULT_URI }}
       AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
       AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
@@ -70,16 +74,6 @@ jobs:
           $crt = (Get-Item "$vs\VC\Redist\MSVC\$redistVersion\x64\Microsoft.VC*.CRT").Name
           echo "VSCOMNTOOLS=$vs\VC\Auxiliary\Build" >> $env:GITHUB_ENV
           echo "WINDOWS_CRT_VER=$($crt -replace '\D', '')" >> $env:GITHUB_ENV
-
-      # WebKit is compiled with the clang-cl on the PATH against the STL of the latest MSVC toolset. Since MSVC 14.52,
-      # the STL rejects Clang versions older than 22 (STL1000), but the runner image still ships LLVM 20
-      - name: Install LLVM
-        if: inputs.compile_webkit
-        run: |
-          choco upgrade llvm --version 22.1.8 -y --no-progress
-          if ($LASTEXITCODE -ne 0) { throw "Installing LLVM failed" }
-          echo "$env:ProgramFiles\LLVM\bin" >> $env:GITHUB_PATH
-          & "$env:ProgramFiles\LLVM\bin\clang-cl.exe" --version
 
       - name: Set up code signing
         run: scripts\windows\setup_sign.ps1
