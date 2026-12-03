@@ -28,8 +28,9 @@ jobs:
       WK_USE_CCACHE: "NO"
       # WebKit is compiled with the clang-cl of the runner (LLVM 20) against the STL of the latest MSVC toolset.
       # Since MSVC 14.52, the STL rejects Clang versions older than 22 (STL1000), but Clang 22 fails on WebKit
-      # with "cannot mangle this decltype() yet". The _CL_ flags are appended by both cl.exe and clang-cl.
-      _CL_: /D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH
+      # with "cannot mangle this decltype() yet". The CL flags are prepended by both cl.exe and clang-cl
+      # (_CL_ would be appended, which clang-cl treats as input files after the "--" in the CMake commands).
+      CL: /D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH
       AZURE_KEY_VAULT_URI: ${{ secrets.AZURE_KEY_VAULT_URI }}
       AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
       AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
